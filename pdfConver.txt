@@ -1,0 +1,3 @@
+A small personal project that converts text and image files of a single folder into a single PDF file.
+pdfConver.exe is a window executable without terminal, simply run it, click select folder to select a folder and convert to pdf after you have selected a folder.
+The end result is a single PDF file of your naming.
