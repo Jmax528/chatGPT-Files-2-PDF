@@ -123,18 +123,38 @@ def convert_to_pdf():
                 temp_path = path + ".temp.pdf"
                 c = canvas.Canvas(temp_path, pagesize=A4)
 
-                if path.lower().endswith(SUPPORTED_IMAGE_EXT):
-                    img = Image.open(path)
-                    img_width, img_height = img.size
-                    scale = min(width / img_width, height / img_height)
-                    new_width = img_width * scale
-                    new_height = img_height * scale
+                                if path.lower().endswith(SUPPORTED_IMAGE_EXT):
+                    try:
+                        img = Image.open(path)
 
-                    img_temp = path + "_temp.jpg"
-                    img.convert("RGB").save(img_temp, "JPEG")
-                    c.drawImage(img_temp, (width - new_width) / 2, (height - new_height) / 2, new_width, new_height)
-                    os.remove(img_temp)
-                    c.showPage()
+                        # Handle transparency: flatten onto white background if needed
+                        if img.mode in ("RGBA", "LA"):
+                            background = Image.new("RGB", img.size, (255, 255, 255))
+                            alpha = img.split()[-1]  # get alpha channel
+                            background.paste(img, mask=alpha)
+                            img = background
+                        else:
+                            img = img.convert("RGB")  # ensure RGB for ReportLab
+
+                        # Scale image to fit page
+                        img_width, img_height = img.size
+                        scale = min(width / img_width, height / img_height)
+                        new_width = img_width * scale
+                        new_height = img_height * scale
+
+                        # Use ImageReader instead of saving temp file
+                        img_reader = ImageReader(img)
+                        c.drawImage(
+                            img_reader,
+                            (width - new_width) / 2,
+                            (height - new_height) / 2,
+                            new_width,
+                            new_height
+                        )
+                        c.showPage()
+
+                    except Exception as e:
+                        print(f"Error processing image {path}:\n{e}")
 
 
                 elif path.lower().endswith(SUPPORTED_TEXT_EXT):
@@ -195,5 +215,6 @@ status_label = Label(root, text="")
 status_label.pack(pady=10)
 
 root.mainloop()
+
 
 
